@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>تغيير كلمة المرور - سوق شبوة</title>
+<style>
+body{font-family:sans-serif;max-width:420px;margin:auto;padding:24px;line-height:1.8;background:#fff;color:#111}
+h1{font-size:22px}
+input{width:100%;box-sizing:border-box;padding:12px;margin:6px 0 14px;border:1px solid #bbb;border-radius:10px;font-size:16px}
+button{width:100%;padding:13px;border:0;border-radius:10px;background:#0095f6;color:#fff;font-size:16px;font-weight:bold}
+button:disabled{opacity:.6}
+.msg{margin-top:14px;padding:12px;border-radius:10px;font-size:15px}
+.err{background:#fdecea;color:#b3261e}
+.ok{background:#e8f5e9;color:#2e7d32}
+</style>
+</head>
+<body>
+<h1>تغيير كلمة المرور</h1>
+<p>سوق شبوة</p>
+<form id="f" style="display:none">
+<label>كلمة المرور الجديدة (6 أحرف على الأقل)</label>
+<input id="p1" type="password" autocomplete="new-password" minlength="6" required>
+<label>أعد كتابة كلمة المرور</label>
+<input id="p2" type="password" autocomplete="new-password" minlength="6" required>
+<button id="b" type="submit">حفظ كلمة المرور</button>
+</form>
+<div id="m" class="msg" style="display:none"></div>
+<script>
+(function(){
+var SB_URL="https://fmnuapjabgzccwjkeuom.supabase.co";
+var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtbnVhcGphYmd6Y2N3amtldW9tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNzcxMDksImV4cCI6MjExMDk1MzEwOX0.unsJIPMB3Ksv53dPVlC1COBTFg7k8bVPtj7mjy0X0zw";
+var f=document.getElementById('f'), m=document.getElementById('m'), b=document.getElementById('b');
+function show(t,ok){m.style.display='block';m.className='msg '+(ok?'ok':'err');m.textContent=t;}
+var raw=(location.hash||'').replace(/^#/,'')||(location.search||'').replace(/^\?/,'');
+var q=new URLSearchParams(raw);
+var token=q.get('access_token');
+var type=q.get('type');
+var errDesc=q.get('error_description')||q.get('error_code');
+try{history.replaceState(null,'',location.pathname);}catch(e){}
+if(errDesc||!token||(type&&type!=='recovery')){
+  show('الرابط غير صالح أو انتهت صلاحيته. ارجع إلى التطبيق واضغط "نسيت كلمة المرور؟" لإرسال رابط جديد.',false);
+}else{
+  f.style.display='block';
+  f.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var p1=document.getElementById('p1').value, p2=document.getElementById('p2').value;
+    if(p1.length<6){show('كلمة المرور 6 أحرف على الأقل.',false);return;}
+    if(p1!==p2){show('كلمتا المرور غير متطابقتين.',false);return;}
+    b.disabled=true;
+    fetch(SB_URL+'/auth/v1/user',{method:'PUT',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({password:p1})})
+    .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,j:j};});})
+    .then(function(x){
+      if(x.ok){f.style.display='none';show('تم تغيير كلمة المرور بنجاح. ارجع إلى تطبيق سوق شبوة وسجّل الدخول بكلمتك الجديدة.',true);}
+      else{
+        var t=((x.j&&(x.j.msg||x.j.message||x.j.error_description))||'').toLowerCase();
+        if(t.indexOf('different')>-1||t.indexOf('same')>-1)show('اختر كلمة مرور مختلفة عن القديمة.',false);
+        else if(t.indexOf('weak')>-1||t.indexOf('at least')>-1)show('كلمة المرور ضعيفة، جرّب كلمة أطول.',false);
+        else show('تعذر تغيير كلمة المرور. اطلب رابطاً جديداً من التطبيق وحاول مرة أخرى.',false);
+        b.disabled=false;
+      }
+    }).catch(function(){show('تعذر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.',false);b.disabled=false;});
+  });
+}
+})();
+</script>
+</body>
+</html>
